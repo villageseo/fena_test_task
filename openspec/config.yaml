@@ -1,0 +1,22 @@
+schema: spec-driven
+
+context: |
+  This repository is the Fena full-stack assessment. The active change is the
+  Orders module. Behavior already written in that change stays as written
+  unless the user changes it.
+  UI follows shadcn/ui component patterns on Base UI primitives and is styled
+  with plain CSS. Tailwind CSS is not a dependency and must not be added.
+  Money is integer minor units. Do not use floating-point currency math.
+  Specs stay behavior-only. Framework and library choices belong in design.md.
+
+rules:
+  proposal:
+    - Keep the proposal to the assessment scope and name capabilities in kebab-case
+  specs:
+    - Use SHALL or MUST
+    - Every scenario has a WHEN trigger and a THEN outcome
+    - Do not name libraries, frameworks, or internal types
+  design:
+    - Record each decision with the alternative that was declined
+  tasks:
+    - Each checkbox includes how to verify it
