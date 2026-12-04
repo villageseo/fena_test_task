@@ -22,7 +22,7 @@ pnpm dev
 - API: http://localhost:3001
 - Worker: started by `pnpm dev` in its own process
 
-`pnpm db:seed` can be run again. It leaves one row per customer email and product name.
+`pnpm db:seed` can be run again. It inserts a customer or product only when that email or name is new, so a second run does not reset stock, order counts, coupons, or orders.
 
 Seeded customers:
 
@@ -31,7 +31,7 @@ Seeded customers:
 | ada@example.com | GB | GBP |
 | sean@example.com | IE | EUR |
 
-Copy `.env.example` if you want to override `DATABASE_URL`, `PORT`, or `VITE_API_URL`. The code defaults match that file.
+Copy `.env.example` if you want to override `DATABASE_URL`, `PORT`, `WEB_ORIGIN`, or `VITE_API_URL`. The code defaults match that file.
 
 ## Checks
 
@@ -40,7 +40,7 @@ pnpm test
 pnpm typecheck
 ```
 
-Domain tests cover VAT, rounding, coupons, and allowed status changes. API tests run against the Compose database (`fena_test`) and cover placement, stock, payment, the 10-minute expiry, confirmation retry, and refunds.
+Domain tests cover VAT, rounding, coupons, and allowed status changes. API tests run against the Compose database (`fena_test`) and cover placement, stock, payment, the 10-minute expiry, confirmation retry, refunds, catalog paging and category filters, sign-in scoping, and restoring a coupon once every paid order that used it has been refunded.
 
 ## Architecture
 
@@ -115,7 +115,7 @@ The longer version is [`openspec/changes/archive/2026-12-04-orders-module/design
 
 - No customer administration, product administration, partial refunds, currency conversion, or edits after placement.
 - An unknown product id is rejected with `unknown_product`. That case is not in the assessment brief; the order cannot be priced without a product.
-- Expiry can lag the 10-minute mark by about 5 seconds.
+- Expiry can lag the 10-minute mark by about one 5-second poll, and longer while a delivery attempt is still running.
 - Security limits of this demo, including a sign-in password that is not checked, the open bind addresses, and coupon consumption, are in [docs/security-limitations.md](docs/security-limitations.md).
 
 ## How AI was used
@@ -126,12 +126,12 @@ I started by asking for a read of the assessment and a comparison of architectur
 
 I chose what stays real and what stays mocked. Postgres, stock, pricing, coupons, and order state are real. Payment stays a simulated success or failure on the order until a provider webhook exists. Email stays a replaceable sender that logs and writes a mailbox row, with up to five attempts, until an email provider exists. Customer and product administration, and partial refunds, stay out of this module. Sign-in is a simulated session: the person picks a seeded customer and types any non-empty password. The API trusts the customer email the storefront sends.
 
-For the storefront I asked for a strong accessible React set, and I looked at Tailwind as an option. I decided against Tailwind. The components follow the shadcn inventory — button, input, label, card, table, badge, dialog, toast, and skeleton — built on Base UI and styled from one plain CSS file. The checkout breakdown shows the API's minor-unit figures. The UI does not recompute VAT.
+For the storefront I asked for a strong accessible React set, and I looked at Tailwind as an option. I decided against Tailwind. The components follow the shadcn inventory — button, input, label, card, table, badge, dialog, toast, and skeleton — built on Base UI and styled from one plain CSS file. The checkout breakdown shows the amounts returned by the API. The UI does not recompute VAT.
 
 I asked for OpenSpec so the behavior stayed a written contract instead of a chat log. Specs describe behavior only. Library and process choices went into the design. I kept the process small: one change, lite specs, no custom workflow. The business rules I locked before coding were: the email selects a seeded customer, delivery country and currency come from that customer with no conversion, VAT is GB 20% or IE 23% on the discounted ex-VAT amount, a coupon is consumed only when payment succeeds, stock is reserved at placement, and a refund is full, gives that order's coupon back, and does not change the completed-order count.
 
 After the first build I used the shop and sent back UI corrections: quantity had to be editable, the page needed clearer spacing, product cards had to be smaller, the order panel had to be visually separate, and furniture and electronics had to be chips. I then asked for a security pass and for those limits to be recorded in [docs/security-limitations.md](docs/security-limitations.md). I also asked for a basic sign-in, because a global order list let one customer open another customer's orders.
 
-I kept polishing from the screen after that. I asked for the order id as the first link in the list, a coupon that applies only after Check and can then be removed, and back links on the order page. I asked for the confirmation and refund emails to read like a short message, with the date and a small chip for whether it had been sent. I reworked the customer summary so the next order can use a different delivery country and currency, and I asked for the signed-in name to show as initials. I also asked for a 40-product catalog, paged with icon buttons and filtered by furniture, electronics, or no category, with the order panel lined up to the product cards and only usable coupons listed above them.
+I kept polishing from the screen after that. I asked for the order id as the first link in the list, a coupon that applies only after Check and can then be removed, and back links on the order page. I asked for the confirmation and refund emails to read like a short message, with the date and a small chip for whether it had been sent. I reworked the customer summary so the next order can use a different delivery country and currency, and I asked for the signed-in name to show as initials. I also asked for a 40-product catalog, paged with icon buttons and filtered by furniture, electronics, or no category, with the order panel lined up to the product cards and only usable coupons listed above them. The order list shows when each order was created.
 
 The OpenSpec change is the planning record. The prompts above are the decision points, not a transcript.
