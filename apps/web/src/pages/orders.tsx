@@ -6,7 +6,7 @@ import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { Skeleton } from "../components/ui/skeleton";
 import { Table } from "../components/ui/table";
-import { formatMinor, orderStatusLabel, paymentStatusLabel } from "../format";
+import { formatDateTime, formatMinor, orderStatusLabel, paymentStatusLabel } from "../format";
 import { SignInCard } from "./sign-in";
 
 export function OrdersPage() {
@@ -78,6 +78,7 @@ export function OrdersPage() {
         <thead>
           <tr>
             <th>Order</th>
+            <th>Created</th>
             <th>Customer</th>
             <th>Order status</th>
             <th>Payment status</th>
@@ -91,6 +92,11 @@ export function OrdersPage() {
                 <Link className="order-id" to={`/orders/${order.id}`}>
                   {order.id}
                 </Link>
+              </td>
+              <td>
+                <time className="created-at" dateTime={order.createdAt}>
+                  {formatDateTime(order.createdAt)}
+                </time>
               </td>
               <td>{order.email}</td>
               <td>

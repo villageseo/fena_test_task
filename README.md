@@ -2,7 +2,7 @@
 
 A local Orders module for an existing customer and product catalogue. Customers place an order, pay or let it expire, receive a simulated confirmation, and can request one full refund.
 
-Behavior is specified in [`openspec/changes/orders-module`](openspec/changes/orders-module). After that change is archived, the current contract lives in `openspec/specs/`.
+The current behavior contract is in [`openspec/specs/`](openspec/specs/). The archived change is [`openspec/changes/archive/2026-12-04-orders-module`](openspec/changes/archive/2026-12-04-orders-module).
 
 ## Setup
 
@@ -101,7 +101,7 @@ The worker and the 10-minute rule are real. The queue is the outbox claim (`FOR 
 
 ## Decisions
 
-The longer version is [`openspec/changes/orders-module/design.md`](openspec/changes/orders-module/design.md).
+The longer version is [`openspec/changes/archive/2026-12-04-orders-module/design.md`](openspec/changes/archive/2026-12-04-orders-module/design.md).
 
 - Money stays in integer minor units. Discount and VAT round half away from zero per line: `(amount * percent + 50) / 100`.
 - VAT is 20% for GB delivery and 23% for IE delivery, applied after the discount. The UI displays the API figures and does not recompute them.
@@ -131,5 +131,7 @@ For the storefront I asked for a strong accessible React set, and I looked at Ta
 I asked for OpenSpec so the behavior stayed a written contract instead of a chat log. Specs describe behavior only. Library and process choices went into the design. I kept the process small: one change, lite specs, no custom workflow. The business rules I locked before coding were: the email selects a seeded customer, delivery country and currency come from that customer with no conversion, VAT is GB 20% or IE 23% on the discounted ex-VAT amount, a coupon is consumed only when payment succeeds, stock is reserved at placement, and a refund is full, gives that order's coupon back, and does not change the completed-order count.
 
 After the first build I used the shop and sent back UI corrections: quantity had to be editable, the page needed clearer spacing, product cards had to be smaller, the order panel had to be visually separate, and furniture and electronics had to be chips. I then asked for a security pass and for those limits to be recorded in [docs/security-limitations.md](docs/security-limitations.md). I also asked for a basic sign-in, because a global order list let one customer open another customer's orders.
+
+I kept polishing from the screen after that. I asked for the order id as the first link in the list, a coupon that applies only after Check and can then be removed, and back links on the order page. I asked for the confirmation and refund emails to read like a short message, with the date and a small chip for whether it had been sent. I reworked the customer summary so the next order can use a different delivery country and currency, and I asked for the signed-in name to show as initials. I also asked for a 40-product catalog, paged with icon buttons and filtered by furniture, electronics, or no category, with the order panel lined up to the product cards and only usable coupons listed above them.
 
 The OpenSpec change is the planning record. The prompts above are the decision points, not a transcript.

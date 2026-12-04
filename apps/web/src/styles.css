@@ -501,6 +501,8 @@ h2, p, ul, dl { margin: 0; }
 
 .table-wrap { overflow-x: auto; }
 
+.created-at { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .order-id {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
