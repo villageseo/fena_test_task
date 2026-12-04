@@ -67,14 +67,16 @@ Business rejections use HTTP 422 and a stable `code`. An unknown order id uses 4
 | Method and path | Role |
 | --- | --- |
 | `GET /customers` | Picker data: email, country, currency, counts, coupons |
-| `GET /products` | Catalog, including prices and stock flags |
+| `GET /products?page&pageSize&category` | One page of the catalog. Defaults to page 1 and 12 items. `category` is `furniture`, `electronics`, or `none`. Returns `items`, `page`, `pageSize`, `total` for the current filter, and `counts` for all, furniture, electronics, and none |
 | `POST /orders` | `{ email, lines: [{ productId, quantity }], couponCode? }` |
-| `GET /orders` | Previously created orders |
-| `GET /orders/:id` | Detail, attempts, and confirmation state |
-| `POST /orders/:id/payment-attempts` | `{ outcome: "succeeded" \| "failed" }` |
-| `POST /orders/:id/refunds` | Full refund of a paid order |
+| `GET /orders` | Orders for the customer named by `x-customer-email` |
+| `GET /orders/:id` | That customer's order, or 404 |
+| `POST /orders/:id/payment-attempts` | `{ outcome: "succeeded" \| "failed" }` for that customer, or 404 |
+| `POST /orders/:id/refunds` | Full refund of that customer's paid order, or 404 |
 
-Rejection codes: `unknown_customer`, `invalid_quantity`, `missing_price`, `insufficient_stock`, `unknown_coupon`, `coupon_expired`, `coupon_not_applicable`, `coupon_consumed`, `payment_not_allowed`, `refund_not_allowed`.
+A missing `x-customer-email` header on those four routes is HTTP 401 `sign_in_required`. The storefront sets the header from the signed-in customer. The password is checked only in the browser: any non-empty value is accepted, and the API does not verify it.
+
+Rejection codes: `unknown_customer`, `invalid_quantity`, `missing_price`, `insufficient_stock`, `unknown_coupon`, `coupon_expired`, `coupon_not_applicable`, `coupon_consumed`, `payment_not_allowed`, `refund_not_allowed`, `sign_in_required`.
 
 Status values stored and returned as text:
 
@@ -84,7 +86,7 @@ Status values stored and returned as text:
 
 ### Transactions
 
-Placement locks the product rows, checks stock, decrements it, and inserts the order and its snapshotted lines. A product that allows selling when out of stock may go negative. Payment success updates the order only while payment is `pending`, increments the completed-order count, consumes the coupon, and inserts the confirmation. Expiry updates the order only while payment is `pending`, increments the abandoned-order count, and restores stock. Refund updates the order only while it is `completed` and `paid`, and restores stock. The completed-order count and the coupon stay as they were after payment.
+Placement locks the product rows, checks stock, decrements it, and inserts the order and its snapshotted lines. A product that allows selling when out of stock may go negative. Payment success updates the order only while payment is `pending`, increments the completed-order count, consumes the coupon, and inserts the confirmation. Expiry updates the order only while payment is `pending`, increments the abandoned-order count, and restores stock. Refund updates the order only while it is `completed` and `paid`, restores stock, returns the coupon when no other paid order still uses it, and inserts one refund email in that same transaction. The completed-order count stays as it was after payment. The worker delivers the refund email with the same retry rules as the order confirmation.
 
 ### Seed data
 
@@ -103,9 +105,11 @@ The brief has shapes and no rows. Seed these, idempotently by email and product 
 | UK-only gadget | electronics | 15000 | none | 10 | no |
 | Plain crate | none | 1200 | 1400 | 4 | no |
 
+Those five are the fixtures the tests rely on. The seed also inserts 35 more products, 40 in total, so the shop can page through a catalog. Two of the extra products have a price in only one currency.
+
 ### Storefront
 
-The person picks a seeded customer by email before browsing. The catalog then uses that currency and shows the customer's two counts. Products with no price in that currency stay visible and cannot be added. Checkout shows the breakdown before placement. The order page shows both statuses as text, the confirmation state as text, and only the actions for that status. A refund asks for confirmation in a dialog. The detail view refetches while the confirmation is `queued` or `retrying`.
+The person signs in by choosing a seeded customer and typing any non-empty password. Delivery and prices start from that customer, and the shopper can switch country and currency before placing. The catalog uses the chosen currency and shows the customer's two counts. Orders, payment, and refund stay limited to that customer. Products with no price in that currency stay visible and cannot be added. Checkout shows the breakdown before placement. The order page shows both statuses as text, the confirmation state as text, and only the actions for that status. A refund asks for confirmation in a dialog. The detail view refetches while the confirmation is `queued` or `retrying`.
 
 Components, and only these: Button, Input, Label, Card, Table, Badge, Dialog, Toast, Skeleton. They are built on `@base-ui/react` and styled from one CSS file using the usual shadcn token names (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, `--radius`). Layout is plain CSS, readable at a narrow width and a wide one.
 
@@ -117,21 +121,13 @@ Components, and only these: Button, Input, Label, Card, Table, Badge, Dialog, To
 
 ### Local and production
 
-```mermaid
-flowchart LR
-  Web[React storefront] --> API[HTTP API]
-  API --> DB[(Postgres orders stock outbox)]
-  Worker[Worker expiry and email] --> DB
-  Worker --> Mail[Simulated mailbox]
-```
-
-In production the same responsibilities become more than one API instance, more than one worker, a real queue fed by the outbox, a payment provider with webhooks, and an email provider. Postgres remains the source of truth for orders and stock. Those pieces are described in the README and are not built here.
+The production diagram, and the three local differences (simulated payment, a polling worker, a mailbox instead of an email provider), are in the README. Postgres remains the source of truth for orders and stock. The queue, the payment provider, and the email provider are not built here.
 
 ## Risks / Trade-offs
 
 - [Expiry can lag the 10-minute mark by one poll interval] → Poll about every 5 seconds locally, and document the lag. The predicate stays "created at least 10 minutes ago" on the database clock.
 - [A plain-CSS component set can drift from Base UI] → Keep the nine components above and add no more without a spec change.
-- [The order list is global because there is no authentication] → State that in the README as a production gap. Do not add login to paper over it.
+- [The sign-in password is not checked] → The storefront accepts any non-empty password and sends the customer email. Record that the API still trusts that header. A real identity check stays a production step.
 - [Negative stock on oversell is surprising in a catalog] → Show those products as available to order, and show the numeric stock in the detail a reviewer can inspect.
 - [The UI and the API could round differently] → The API returns the rounded figures. The UI displays them and does not recompute VAT.
 
@@ -139,4 +135,4 @@ In production the same responsibilities become more than one API instance, more 
 
 Greenfield. Nothing to migrate or roll back.
 
-Before a real deployment: host Postgres with backups, run the API and the worker as separate processes with health checks, publish the outbox to a queue, replace the payment endpoint with provider webhooks, replace the mailbox writer with an email provider, scope the order list by an authenticated customer and a staff role, and add metrics for expiry lag, failed deliveries, and stock conflicts.
+Before a real deployment: host Postgres with backups, run the API and the worker as separate processes with health checks, publish the outbox to a queue, replace the payment endpoint with provider webhooks, replace the mailbox writer with an email provider, replace the simulated customer session with a checked identity and a staff role, and add metrics for expiry lag, failed deliveries, and stock conflicts.

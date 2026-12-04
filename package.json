@@ -1,0 +1,21 @@
+{
+  "name": "fena-orders",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,worker,web -c blue,magenta,green \"pnpm --filter @fena/server dev\" \"pnpm --filter @fena/server worker\" \"pnpm --filter @fena/web dev\"",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "db:migrate": "pnpm --filter @fena/server db:migrate",
+    "db:seed": "pnpm --filter @fena/server db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  }
+}

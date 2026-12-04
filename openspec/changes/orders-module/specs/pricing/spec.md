@@ -66,7 +66,7 @@ The system SHALL accept at most one coupon on an order. The coupon SHALL belong 
 - **THEN** no order is created
 
 ### Requirement: Coupon is consumed on payment
-The system SHALL leave a coupon reusable until payment succeeds. A successful payment SHALL consume it. Abandoning an unpaid order SHALL NOT consume it. Refunding a paid order SHALL NOT make it usable again.
+The system SHALL leave a coupon reusable until payment succeeds. A successful payment SHALL consume it. Abandoning an unpaid order SHALL NOT consume it. Refunding a paid order SHALL make its coupon usable again, unless another paid order still uses that coupon.
 
 #### Scenario: Abandoned order keeps the coupon
 - **WHEN** an order that used a coupon expires unpaid
@@ -76,6 +76,7 @@ The system SHALL leave a coupon reusable until payment succeeds. A successful pa
 - **WHEN** payment for an order that used a coupon succeeds
 - **THEN** a later order cannot apply that same coupon
 
-#### Scenario: Refund does not restore the coupon
+#### Scenario: Refund restores the coupon
 - **WHEN** a paid order that used a coupon is refunded
-- **THEN** that coupon remains unusable
+- **AND** no other paid order uses that coupon
+- **THEN** the customer can apply that coupon to a new order

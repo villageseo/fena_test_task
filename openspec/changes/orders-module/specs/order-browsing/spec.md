@@ -6,12 +6,21 @@ Let a person review orders that have been placed and take the action the current
 
 ## ADDED Requirements
 
-### Requirement: Orders are visible without signing in
-The system SHALL list previously created orders without requiring a signed-in user.
+### Requirement: A customer sees only their own orders
+The storefront SHALL ask the person to choose a seeded customer and enter a password before browsing or reviewing orders. Any non-empty password SHALL be accepted. An empty password SHALL leave the person signed out. The order list, order detail, payment attempts, and refunds SHALL include only orders for the signed-in customer. Another customer's order SHALL be omitted from the list, and opening, paying, or refunding it by id SHALL be rejected as not found.
 
-#### Scenario: List after placement
-- **WHEN** an order has been created
-- **THEN** it appears in the order list without a sign-in step
+#### Scenario: List after sign-in
+- **WHEN** a customer has placed an order and signs in
+- **THEN** that order appears in their order list
+
+#### Scenario: Another customer
+- **WHEN** a different customer is signed in
+- **THEN** the first customer's order is absent from the list
+- **AND** opening, paying, or refunding it by id is rejected as not found
+
+#### Scenario: Empty password
+- **WHEN** a person chooses a customer and submits an empty password
+- **THEN** they stay signed out
 
 ### Requirement: List and detail
 The system SHALL show each order's lines, quantities, discount, VAT, amount payable, order status, and payment status.
@@ -23,8 +32,8 @@ The system SHALL show each order's lines, quantities, discount, VAT, amount paya
 ### Requirement: Customer order counts are visible
 The system SHALL show the selected customer's completed-order count and abandoned-order count.
 
-#### Scenario: Counts after selection
-- **WHEN** a person selects a customer
+#### Scenario: Counts after sign-in
+- **WHEN** a person signs in as a customer
 - **THEN** that customer's completed-order count and abandoned-order count are shown
 
 ### Requirement: Actions match status
@@ -52,12 +61,45 @@ The system SHALL show order status, payment status, and confirmation state as te
 - **THEN** the order detail shows that state in text
 
 ### Requirement: Prices follow the selected customer
-Before products can be added to an order, a person SHALL select an existing customer by email. Displayed prices SHALL use that customer's order currency. A product with no price in that currency SHALL be shown as unavailable and SHALL NOT be added.
+Before products can be added to an order, a person SHALL sign in as an existing customer. Displayed prices SHALL start in that customer's order currency. The shopper MAY switch the prices between GBP and EUR, and the delivery country between GB and IE. A product with no price in the chosen currency SHALL be shown as unavailable and SHALL NOT be added.
 
 #### Scenario: Currency-specific catalog
-- **WHEN** a person selects a customer whose order currency is EUR
+- **WHEN** a person signs in as a customer whose order currency is EUR
 - **THEN** product prices are shown in EUR
 - **AND** a product with no EUR price is unavailable to add
+
+#### Scenario: Shopper switches currency
+- **WHEN** the shopper switches prices to GBP
+- **THEN** product prices are shown in GBP
+- **AND** a product with no GBP price is unavailable to add
+
+### Requirement: The shop lists usable coupons
+The signed-in customer's shop summary SHALL list only coupons that are neither expired nor already used.
+
+#### Scenario: Used and expired coupons stay hidden
+- **WHEN** a customer has one usable coupon, one expired coupon, and one used coupon
+- **THEN** the shop summary shows only the usable coupon
+
+### Requirement: The catalog is paged
+The shop SHALL show products 12 at a time and SHALL let the shopper move to the next and previous page, and jump to the first and last page. A later page SHALL NOT repeat products from an earlier page.
+
+#### Scenario: Next page
+- **WHEN** the catalog has more products than fit on one page
+- **THEN** the shopper can open the next page
+- **AND** that page lists different products
+
+### Requirement: The catalog can be filtered by category
+The shop SHALL let the shopper show all products, only furniture, only electronics, or only products with no category. Each choice SHALL show how many products it includes. Paging SHALL apply to the products in the chosen filter.
+
+#### Scenario: Furniture only
+- **WHEN** the shopper chooses furniture
+- **THEN** only furniture products are listed
+- **AND** the furniture choice shows how many furniture products exist
+
+#### Scenario: No category
+- **WHEN** the shopper chooses products with no category
+- **THEN** only those products are listed
+- **AND** that choice shows how many products have no category
 
 ### Requirement: Same task on a narrow screen
 The catalog, checkout breakdown, order list, and order actions SHALL remain available on a narrow viewport and on a wide one.

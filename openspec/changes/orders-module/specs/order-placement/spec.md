@@ -7,12 +7,17 @@ Place an order for an existing customer, freezing the products, quantities, coun
 ## ADDED Requirements
 
 ### Requirement: Existing customer identity
-The system SHALL place an order only when the submitted email matches exactly one existing customer. The order SHALL use that customer's delivery country and order currency, and SHALL NOT accept a different country or currency on the order.
+The system SHALL place an order only when the submitted email matches exactly one existing customer. When the order does not name a delivery country or currency, it SHALL use that customer's saved delivery country and order currency. The shopper MAY choose GB or IE for delivery and GBP or EUR for prices. The placed order SHALL store that choice and SHALL NOT change the customer's saved country or currency.
 
 #### Scenario: Known email
-- **WHEN** an order is submitted with the email of an existing customer
+- **WHEN** an order is submitted with the email of an existing customer and no delivery country or currency
 - **THEN** the order's delivery country is that customer's delivery country
 - **AND** the order's currency is that customer's order currency
+
+#### Scenario: Chosen country and currency
+- **WHEN** an order names a delivery country and currency that differ from the customer's saved values
+- **THEN** the order stores the chosen country and currency
+- **AND** the customer's saved country and currency stay unchanged
 
 #### Scenario: Unknown email
 - **WHEN** an order is submitted with an email that matches no customer
@@ -46,8 +51,8 @@ The system SHALL store, on the order, the product name, category, ex-VAT unit pr
 - **THEN** the order's stored unit price stays the price from placement
 
 ### Requirement: Missing currency price
-The system SHALL reject an order that includes a product with no price in the customer's order currency.
+The system SHALL reject an order that includes a product with no price in the order's currency.
 
 #### Scenario: Product has no price in the order currency
-- **WHEN** a customer's order currency is EUR and a selected product has no EUR price
+- **WHEN** an order's currency is EUR and a selected product has no EUR price
 - **THEN** no order is created
